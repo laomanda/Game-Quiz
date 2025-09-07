@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beranda - Spot the Mistake</title>
+    <link rel="icon" type="image/x-icon" href="./assets/working.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Poppins', sans-serif; }
+        .gradient-bg { background-color: #468A9A; }
+        .glass-effect { backdrop-filter: blur(16px); background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); }
+        #three-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg flex items-center justify-center">
+    <div id="three-container"></div>
+    <audio id="mainSound" loop>
+        <source src="./assets/mp3/SoundUtama.mp3" type="audio/mp3">
+    </audio>
+    
+    <div class="container mx-auto p-4">
+        <div class="w-full max-w-lg mx-auto glass-effect rounded-2xl p-8 text-center text-white">
+            <div class="mb-6">
+                <img src="./assets/working.png" alt="Avatar" class="w-24 h-24 rounded-full object-cover mx-auto border-4 border-white/20 shadow-lg">
+                <h1 class="text-3xl font-bold mt-4">Selamat Datang, <span id="playerName">Pemain</span>!</h1>
+                <p class="text-sky-200">Siap untuk mengasah kemampuanmu lagi?</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8 text-center">
+                <div class="glass-effect rounded-lg p-4 bg-black/10">
+                    <p class="text-sm text-sky-200">Skor Tertinggi</p>
+                    <p id="playerHighScore" class="text-2xl font-bold text-yellow-300">0</p>
+                </div>
+                <div class="glass-effect rounded-lg p-4 bg-black/10">
+                    <p class="text-sm text-sky-200">Lencana Didapat</p>
+                    <p class="text-2xl font-bold text-orange-300">
+                        <span id="playerBadgesCount">0</span> / <span id="totalBadges">10</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <a href="index.html" class="w-full block bg-cyan-500 text-white py-3 rounded-lg font-semibold hover:bg-emerald-600 transition duration-300 transform hover:scale-105">
+                    Mulai & Lanjutkan Permainan
+                </a>
+                <div class="grid grid-cols-2 gap-4">
+                    <a href="beranda_badge.html" class="w-full block bg-white/10 text-sky-100 py-2 rounded-lg hover:bg-white/20 transition duration-300">
+                        <i class="fa-solid fa-trophy mr-2"></i>Koleksi Lencana
+                    </a>
+                    <a href="beranda_leaderboard.html" class="w-full block bg-white/10 text-sky-100 py-2 rounded-lg hover:bg-white/20 transition duration-300">
+                        <i class="fa-solid fa-medal mr-2"></i>Papan Peringkat
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <p class="text-sm">Bukan anda? <a href="#" id="logoutBtn" class="text-sm text-sky-200 hover:text-white hover:underline transition-colors">Logout</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const masterBadgesList = { 
+            firstFind: {}, speedster: {}, perfectionist: {}, detective: {}, 
+            scholar: {}, efficient: {}, spellingExpert: {}, formatMaster: {}, 
+            streakMaster: {}, neverGiveUp: {} 
+        };
+
+        function loadProfileData() {
+            const username = localStorage.getItem('spotMistakeUsername');
+
+            if (!username) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const allPlayers = JSON.parse(localStorage.getItem('spotTheMistake_ALL_PLAYERS') || '{}');
+            const currentUserData = allPlayers[username];
+
+            if (currentUserData) {
+                document.getElementById('playerName').textContent = currentUserData.username;
+                document.getElementById('playerHighScore').textContent = currentUserData.highScore;
+                
+                const badgesUnlocked = Object.values(currentUserData.badges).filter(unlocked => unlocked === true).length;
+                const totalBadges = Object.keys(masterBadgesList).length;
+                
+                document.getElementById('playerBadgesCount').textContent = badgesUnlocked;
+                document.getElementById('totalBadges').textContent = totalBadges;
+            } else {
+                console.error(`Data untuk pemain "${username}" tidak ditemukan. Mengarahkan kembali ke login.`);
+                localStorage.removeItem('spotMistakeUsername');
+                window.location.href = 'login.html';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initThreeJS();
+            loadProfileData();
+
+            document.getElementById('logoutBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                sessionStorage.removeItem('spotTheMistake_GAME_SESSION');
+                localStorage.removeItem('spotMistakeUsername');
+                window.location.href = 'login.html';
+            });
+            
+            // Audio init
+            const mainSound = document.getElementById('mainSound');
+            if (mainSound) {
+                mainSound.volume = 0.3;
+                mainSound.play().catch(() => {
+                    const resumeAudio = () => {
+                        mainSound.play().catch(() => {});
+                        document.removeEventListener('click', resumeAudio);
+                        document.removeEventListener('keydown', resumeAudio);
+                    };
+                    document.addEventListener('click', resumeAudio);
+                    document.addEventListener('keydown', resumeAudio);
+                });
+            }
+        });
+
+        function initThreeJS(){
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('three-container').appendChild(renderer.domElement);
+            const shapes = [];
+            const geometries = [new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.SphereGeometry(0.3, 16, 16), new THREE.ConeGeometry(0.3, 0.8, 8)];
+            const materials = [new THREE.MeshPhongMaterial({ color: 0x1C6EA4, transparent: true, opacity: 0.6 }), new THREE.MeshPhongMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.6 }), new THREE.MeshPhongMaterial({ color: 0x22c55e, transparent: true, opacity: 0.6 })];
+            for (let i = 0; i < 15; i++) {
+                const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20);
+                mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+                shapes.push(mesh);
+                scene.add(mesh);
+            }
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.7);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            camera.position.z = 10;
+            function animate() {
+                requestAnimationFrame(animate);
+                shapes.forEach((shape, index) => {
+                    shape.rotation.x += 0.005 + index * 0.001;
+                    shape.rotation.y += 0.005 + index * 0.001;
+                    shape.position.y += Math.sin(Date.now() * 0.001 + index) * 0.01;
+                });
+                renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+    </script>
+    <!-- beranda.html -->
+</body>
+</html>

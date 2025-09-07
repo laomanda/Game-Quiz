@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Papan Peringkat - Spot the Mistake</title>
+    <link rel="icon" type="image/x-icon" href="./assets/working.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .gradient-bg {
+            background-color: #468A9A;
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #three-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen gradient-bg py-8">
+    <div id="three-container"></div>
+    <audio id="mainSound" loop>
+        <source src="./assets/mp3/SoundUtama.mp3" type="audio/mp3">
+    </audio>
+
+    <!-- Main Content Wrapper -->
+    <div class="container mx-auto p-4">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white flex items-center justify-center">
+                <i class="fa-solid fa-trophy mr-3 text-yellow-300"></i>
+                Papan Peringkat
+            </h1>
+            <p class="text-indigo-200 mt-2">Lihat para pemain terbaik dan pelajari cara untuk menjadi salah satunya!</p>
+        </div>
+
+        <!-- Two-Column Layout -->
+        <div class="grid lg:grid-cols-5 gap-6">
+
+            <!-- Left Column: Leaderboard List -->
+            <!-- Inside the Left Column: Leaderboard List div -->
+            <div class="lg:col-span-3">
+                <div class="glass-effect rounded-2xl p-6 md:p-8 h-full">
+                    <h2 class="text-2xl font-semibold text-white mb-4 flex items-center">
+                        <i class="fa-solid fa-medal mr-2 text-orange-300"></i>
+                        10 Pemain Teratas
+                    </h2>
+                    <div id="fullLeaderboardContainer" class="space-y-3">
+                        <!-- Data pemain akan dimuat oleh JavaScript di sini -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Tips and Insights -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Tips Card -->
+                <div class="glass-effect rounded-2xl p-6">
+                    <h3 class="text-lg font-semibold text-white mb-4 flex items-center">
+                        <i class="fa-solid fa-star mr-2 text-yellow-300"></i>
+                        Tips Meraih Skor Tinggi
+                    </h3>
+                    <ul class="space-y-3 text-indigo-100 text-sm">
+                        <li class="flex items-start space-x-3">
+                            <i class="fa-solid fa-crosshairs mt-1 text-sky-300"></i>
+                            <span><b>Akurasi adalah Kunci:</b> Setiap klik yang salah akan mengurangi 4 poin. Jangan
+                                terburu-buru, pastikan Anda yakin sebelum mengklik!</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <i class="fa-solid fa-magnifying-glass mt-1 text-green-300"></i>
+                            <span><b>Periksa Detail Kecil:</b> Fokus pada tanda baca, huruf kapital di awal kalimat, dan
+                                penulisan kata yang sesuai KBBI (contoh: 'fotokopi').</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <i class="fa-solid fa-stopwatch mt-1 text-red-300"></i>
+                            <span><b>Manajemen Waktu:</b> Selesaikan level dengan cepat untuk mendapatkan lencana 'Speed
+                                Master', tetapi jangan korbankan akurasi.</span>
+                        </li>
+                        <li class="flex items-start space-x-3">
+                            <i class="fa-solid fa-lightbulb mt-1 text-amber-300"></i>
+                            <span><b>Gunakan Bantuan dengan Bijak:</b> Bantuan sangat berguna jika Anda buntu, tetapi
+                                lencana 'Efficient' hanya didapat tanpa menggunakannya.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Why This Matters Card -->
+                <div class="glass-effect rounded-2xl p-6">
+                    <h3 class="text-lg font-semibold text-white mb-4 flex items-center">
+                        <i class="fa-solid fa-briefcase mr-2 text-orange-300"></i>
+                        Mengapa Ini Penting?
+                    </h3>
+                    <p class="text-indigo-100 text-sm">
+                        Di dunia nyata, surat lamaran kerja adalah kesan pertama Anda di mata HRD. Satu kesalahan kecil
+                        dalam penulisan bisa membuat lamaran Anda diabaikan.
+                        <br><br>
+                        Dengan berlatih di sini, Anda membiasakan diri untuk teliti dan profesional, meningkatkan
+                        peluang Anda untuk mendapatkan pekerjaan impian!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back Button -->
+        <div class="text-center mt-8">
+            <a href="beranda.html"
+                class="bg-sky-500 hover:bg-emerald-600 text-white font-semibold px-6 py-2 rounded-lg transition-colors duration-300 inline-flex items-center">
+                <i class="fa-solid fa-arrow-left mr-2"></i>
+                Kembali ke Beranda
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function initThreeJS() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('three-container').appendChild(renderer.domElement);
+            const shapes = [];
+            const geometries = [new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.SphereGeometry(0.3, 16, 16), new THREE.ConeGeometry(0.3, 0.8, 8)];
+            const materials = [new THREE.MeshPhongMaterial({ color: 0xff8c69, transparent: true, opacity: 0.7 }), new THREE.MeshPhongMaterial({ color: 0xc83e81, transparent: true, opacity: 0.7 }), new THREE.MeshPhongMaterial({ color: 0xffd700, transparent: true, opacity: 0.7 })];
+            for (let i = 0; i < 15; i++) {
+                const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20);
+                mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+                shapes.push(mesh);
+                scene.add(mesh);
+            }
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            camera.position.z = 10;
+            function animate() {
+                requestAnimationFrame(animate);
+                shapes.forEach((shape, index) => {
+                    shape.rotation.x += 0.005 + index * 0.001;
+                    shape.rotation.y += 0.005 + index * 0.001;
+                    shape.position.y += Math.sin(Date.now() * 0.001 + index) * 0.01;
+                });
+                renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function displayFullLeaderboard() {
+            const container = document.getElementById('fullLeaderboardContainer');
+            if (!container) {
+                console.error('Container not found!');
+                return;
+            }
+
+            const allPlayers = JSON.parse(localStorage.getItem('spotTheMistake_ALL_PLAYERS') || '{}');
+            console.log('Loaded players:', allPlayers); // Debug line
+
+            container.innerHTML = '';
+            if (Object.keys(allPlayers).length === 0) {
+                container.innerHTML = `<p class="text-center text-indigo-200">Belum ada data. Mainkan game untuk masuk ke papan peringkat!</p>`;
+                return;
+            }
+
+            // Convert object to array and sort by highScore
+            const players = Object.values(allPlayers)
+                .sort((a, b) => b.highScore - a.highScore)
+                .slice(0, 10); // Get top 10 players
+
+            console.log('Sorted players:', players); // Debug line
+
+            players.forEach((player, index) => {
+                let rankIcon = '';
+                if (index === 0) {
+                    rankIcon = `<i class="fa-solid fa-trophy text-yellow-400"></i>`;
+                } else if (index === 1) {
+                    rankIcon = `<i class="fa-solid fa-trophy text-slate-300"></i>`;
+                } else if (index === 2) {
+                    rankIcon = `<i class="fa-solid fa-trophy text-amber-600"></i>`;
+                } else {
+                    rankIcon = `<span class="font-semibold text-indigo-200">${index + 1}</span>`;
+                }
+
+                // Calculate accuracy with safety checks
+                const stats = player.stats || {};
+                console.log(`Stats for ${player.username}:`, stats); // Debug line
+
+                const totalMistakesFound = parseInt(stats.totalMistakesFound) || 0;
+                const wrongClicks = parseInt(stats.wrongClicks) || 0;
+                const totalAttempts = totalMistakesFound + wrongClicks;
+                const accuracy = totalAttempts > 0 ?
+                    Math.round((totalMistakesFound / totalAttempts) * 100) : 0;
+
+                const playerEl = document.createElement('div');
+                playerEl.className = 'flex items-center justify-between p-3 rounded-lg bg-white/10';
+                playerEl.innerHTML = `
+            <div class="flex items-center">
+                <div class="w-8 text-center text-lg mr-3">${rankIcon}</div>
+                <span class="font-semibold text-white">${player.username}</span>
+            </div>
+            <div class="text-right">
+                <span class="font-bold text-yellow-300 text-lg">${player.highScore} Poin</span>
+            </div>
+        `;
+                container.appendChild(playerEl);
+            });
+        }
+
+        // Make sure the function runs when the page loads
+        document.addEventListener('DOMContentLoaded', function () {
+            initThreeJS();
+            displayFullLeaderboard();
+
+            // Audio init
+            const mainSound = document.getElementById('mainSound');
+            if (mainSound) {
+                mainSound.volume = 0.3;
+                mainSound.play().catch(() => {
+                    const resumeAudio = () => {
+                        mainSound.play().catch(() => {});
+                        document.removeEventListener('click', resumeAudio);
+                        document.removeEventListener('keydown', resumeAudio);
+                    };
+                    document.addEventListener('click', resumeAudio);
+                    document.addEventListener('keydown', resumeAudio);
+                });
+            }
+        });
+    </script>
+</body>
+<!-- beranda_leaderboard.html -->
+
+</html>

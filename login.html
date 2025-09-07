@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spot the Mistake - Login</title>
+    <link rel="icon" type="image/x-icon" href="./assets/working.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .gradient-bg {
+            background-color: #468A9A;
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #three-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        .fade-in-delay-1 {
+            animation-delay: 0.2s;
+        }
+
+        .fade-in-delay-2 {
+            animation-delay: 0.4s;
+        }
+
+        .fade-in-delay-3 {
+            animation-delay: 0.6s;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen gradient-bg">
+    <div id="three-container"></div>
+    <audio id="mainSound" loop>
+        <source src="./assets/mp3/SoundUtama.mp3" type="audio/mp3">
+    </audio>
+
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="w-full max-w-4xl glass-effect rounded-2xl shadow-2xl overflow-hidden">
+            <div class="grid md:grid-cols-2">
+                <div class="p-8 md:p-12 text-white bg-black/10">
+                    <div class="flex items-center space-x-3 mb-6 fade-in">
+                        <img src="./assets/working.png" alt="icon" class="w-12 h-12 rounded-full object-cover">
+                        <div>
+                            <h1 class="text-2xl font-bold">Spot the Mistake</h1>
+                            <p class="text-sky-200 text-sm">Game Surat Lamaran Kerja</p>
+                        </div>
+                    </div>
+                    <h2 class="text-3xl font-bold mb-4 fade-in fade-in-delay-1">Selamat Datang!</h2>
+                    <p class="text-sky-100 mb-8 fade-in fade-in-delay-2">
+                        Asah kemampuan Anda dalam menganalisis surat lamaran kerja yang profesional melalui game
+                        interaktif
+                        yang seru.
+                    </p>
+                    <ul class="space-y-4 text-sky-100 fade-in fade-in-delay-3">
+                        <li class="flex items-start space-x-3"><i
+                                class="fa-solid fa-graduation-cap text-xl text-sky-300 w-6 text-center mt-1"></i><span>Belajar
+                                sambil bermain dengan studi kasus nyata.</span></li>
+                        <li class="flex items-start space-x-3"><i
+                                class="fa-solid fa-lightbulb text-xl text-yellow-300 w-6 text-center mt-1"></i><span>Dapatkan
+                                penjelasan detail untuk setiap kesalahan.</span></li>
+                        <li class="flex items-start space-x-3"><i
+                                class="fa-solid fa-trophy text-xl text-orange-300 w-6 text-center mt-1"></i><span>Kumpulkan
+                                poin dan bersaing di papan peringkat.</span></li>
+                    </ul>
+                </div>
+
+                <div class="p-8 md:p-12 flex flex-col justify-center">
+                    <h2 class="text-2xl font-bold text-white text-center mb-8 fade-in">Masuk untuk Bermain</h2>
+                    <form id="loginForm" class="space-y-6">
+                        <div class="relative fade-in fade-in-delay-1">
+                            <label class="block text-sm font-medium text-sky-100 mb-2">Username</label>
+                            <i
+                                class="fa-solid fa-user absolute left-4 top-12 transform -translate-y-1/2 text-sky-200"></i>
+                            <input type="text" id="username" required
+                                class="w-full pl-12 pr-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white placeholder-sky-200 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                                placeholder="Masukkan username Anda">
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-cyan-500 text-white py-3 rounded-lg font-semibold hover:bg-emerald-600 transition duration-300 transform hover:scale-105 flex items-center justify-center space-x-2 fade-in fade-in-delay-2">
+                            <span>Mulai Bermain</span><i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function initThreeJS() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('three-container').appendChild(renderer.domElement);
+            const shapes = [];
+            const geometries = [new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.SphereGeometry(0.3, 16, 16), new THREE.ConeGeometry(0.3, 0.8, 8)];
+            const materials = [new THREE.MeshPhongMaterial({ color: 0x1C6EA4, transparent: true, opacity: 0.6 }), new THREE.MeshPhongMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.6 }), new THREE.MeshPhongMaterial({ color: 0x22c55e, transparent: true, opacity: 0.6 })];
+            for (let i = 0; i < 15; i++) {
+                const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20);
+                mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+                shapes.push(mesh);
+                scene.add(mesh);
+            }
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.7);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            camera.position.z = 10;
+            function animate() {
+                requestAnimationFrame(animate);
+                shapes.forEach((shape, index) => {
+                    shape.rotation.x += 0.005 + index * 0.001;
+                    shape.rotation.y += 0.005 + index * 0.001;
+                    shape.position.y += Math.sin(Date.now() * 0.001 + index) * 0.01;
+                });
+                renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            initThreeJS();
+            // Audio init
+            const mainSound = document.getElementById('mainSound');
+            if (mainSound) {
+                mainSound.volume = 0.3;
+                mainSound.play().catch(() => {
+                    const resumeAudio = () => {
+                        mainSound.play().catch(() => {});
+                        document.removeEventListener('click', resumeAudio);
+                        document.removeEventListener('keydown', resumeAudio);
+                    };
+                    document.addEventListener('click', resumeAudio);
+                    document.addEventListener('keydown', resumeAudio);
+                });
+            }
+            document.getElementById('loginForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const username = document.getElementById('username').value.trim();
+                if (username) {
+                    let allPlayers = JSON.parse(localStorage.getItem('spotTheMistake_ALL_PLAYERS') || '{}');
+                    if (!allPlayers[username]) {
+                        console.log(`Creating new profile for: ${username}`);
+                        allPlayers[username] = {
+                            username: username,
+                            highScore: 0,
+                            badges: { firstFind: false, speedster: false, perfectionist: false, detective: false, scholar: false, efficient: false, spellingExpert: false, formatMaster: false, streakMaster: false, neverGiveUp: false },
+                            stats: { spellingMistakesFound: 0, formatMistakesFound: 0 }
+                        };
+                        localStorage.setItem('spotTheMistake_ALL_PLAYERS', JSON.stringify(allPlayers));
+                    } else {
+                        console.log(`Welcome back, ${username}!`);
+                    }
+
+                    sessionStorage.removeItem('spotTheMistake_GAME_SESSION');
+
+                    localStorage.setItem('spotMistakeUsername', username);
+                    window.location.href = 'beranda.html';
+                }
+            });
+        });
+    </script>
+</body>
+<!-- login.html -->
+
+</html>

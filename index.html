@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spot the Mistake - Game Pembelajaran Surat Lamaran</title>
+    <link rel="icon" type="image/xicon" href="./assets/working.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .gradient-bg {
+            background-color: #468A9A;
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .mistake-area {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .found-mistake {
+            background-color: rgba(34, 197, 94, 0.2);
+            border-radius: 4px;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        .wrong-click {
+            background-color: rgba(239, 68, 68, 0.2);
+            border-radius: 4px;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-5px);
+            }
+
+            75% {
+                transform: translateX(5px);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                opacity: 1;
+                transform: translateY(0px);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+        }
+
+        .badge-glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        }
+
+        #three-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .wrong-click-indicator {
+            animation: float 1s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen gradient-bg">
+    <div id="three-container"></div>
+
+    <audio id="gameplaySound" loop>
+        <source src="./assets/mp3/PlaySoundInGame.mp3" type="audio/mp3">
+    </audio>
+    <audio id="correctSound">
+        <source src="./assets/mp3/Benar.mp3" type="audio/mp3">
+    </audio>
+    <audio id="wrongSound">
+        <source src="./assets/mp3/Salah.mp3" type="audio/mp3">
+    </audio>
+
+    <div id="gameScreen" class="hidden min-h-screen">
+        <header class="glass-effect p-4">
+            <div class="container mx-auto flex flex-wrap items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-bold text-white">Spot the Mistake</h1>
+                    <span id="playerName" class="bg-blue-500/30 px-3 py-1 rounded-full text-blue-100 text-sm"></span>
+                </div>
+
+                <div class="flex items-center space-x-6">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-yellow-300" id="score">0</div>
+                        <div class="text-xs text-yellow-100">Poin</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-green-300" id="timer">180</div>
+                        <div class="text-xs text-green-100">Detik</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-purple-300" id="foundMistakes">0</div>
+                        <div class="text-xs text-purple-100">Ditemukan</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="container mx-auto p-4">
+            <div class="grid lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2">
+                    <div class="glass-effect rounded-2xl p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-semibold text-white">Level <span id="currentLevel">1</span></h2>
+                            <div class="flex space-x-2">
+                                <button id="hintBtn"
+                                    class="bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-200 px-4 py-2 rounded-lg transition duration-300 flex items-center space-x-2">
+                                    <i class="fa-solid fa-lightbulb"></i>
+                                    <span>Temukan (<span id="hintsLeft">3</span>)</span>
+                                </button>
+                                <button id="nextLevelBtn"
+                                    class="hidden bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition duration-300">
+                                    Level Selanjutnya
+                                </button>
+                                <a href="beranda.html"
+                                    class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg transition duration-300">Kembali</a>
+                            </div>
+                        </div>
+
+                        <div id="letterContainer" class="bg-white rounded-lg p-6 shadow-lg cursor-pointer">
+                            
+                        </div>
+
+                        <div id="progressBar" class="mt-4 bg-white/20 rounded-full h-2">
+                            <div class="bg-gradient-to-r from-green-400 to-green-600 h-2 rounded-full transition-all duration-500"
+                                style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="glass-effect rounded-2xl p-6">
+                        <a href="badge.html" class="block hover:opacity-80 transition-opacity duration-300">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center justify-between">
+                                <span class="flex items-center">
+                                    <i class="fa-solid fa-trophy mr-2 text-yellow-300"></i>Lencana
+                                </span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-xs text-indigo-200"></i>
+                            </h3>
+                        </a>
+                        <div id="badgesContainer" class="grid grid-cols-2 gap-3"></div>
+                    </div>
+
+                    <div class="glass-effect rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center">
+                            <i class="fa-solid fa-medal mr-2 text-orange-300"></i>Papan Peringkat
+                        </h3>
+                        <div id="leaderboard" class="space-y-2">
+
+                        </div>
+                        <div class="text-center mt-4">
+                            <a href="leaderboard.html"
+                                class="text-sm text-indigo-200 hover:text-white hover:transition-colors duration-300">
+                                Lihat Semua
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="glass-effect rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center"><i
+                                class="fa-solid fa-clipboard-list mr-2 text-blue-300"></i>Cara Bermain</h3>
+                        <ul class="text-blue-100 text-sm space-y-2">
+                            <li>• Klik pada kesalahan yang Anda temukan</li>
+                            <li>• Benar: +10 poin</li>
+                            <li>• Salah: -4 poin</li>
+                            <li>• Gunakan hint jika kesulitan</li>
+                            <li>• Selesaikan dalam waktu yang ditentukan</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+        <div class="glass-effect rounded-2xl p-6 max-w-md w-full">
+            <div class="text-center mb-4">
+                <div class="text-5xl mb-2" id="modalIcon"></div>
+                <h3 class="text-xl font-bold text-white" id="modalTitle">Benar!</h3>
+            </div>
+            <p class="text-blue-100 mb-6" id="modalText"></p>
+            <button id="modalClose"
+                class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition duration-300">
+                Lanjutkan
+            </button>
+        </div>
+    </div>
+
+    <div id="gameOverModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+        <div class="glass-effect rounded-2xl p-8 max-w-lg w-full text-center">
+            <div class="text-6xl mb-4 text-yellow-300"><i class="fa-solid fa-award"></i></div>
+            <h2 class="text-3xl font-bold text-white mb-4">Permainan Selesai!</h2>
+            <div class="space-y-2 mb-6">
+                <p class="text-xl text-blue-100">Skor Final: <span class="text-yellow-300 font-bold"
+                        id="finalScore">0</span></p>
+                <p class="text-lg text-blue-100">Kesalahan Ditemukan: <span class="text-green-300 font-bold"
+                        id="finalMistakes">0</span></p>
+                <p class="text-lg text-blue-100">Akurasi: <span class="text-purple-300 font-bold"
+                        id="accuracy">0%</span></p>
+            </div>
+            <div class="flex space-x-4">
+                <button id="playAgainBtn"
+                    class="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold transition duration-300">
+                    Main Lagi
+                </button>
+                <a href="leaderboard.html"
+                    class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-semibold transition duration-300 text-center">
+                    Lihat Papan Peringkat
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="scripts/audio.js"></script>
+    <script>
+        // Audio Control Functions
+        function initAudio() {
+            const mainSound = document.getElementById('mainSound');
+            const gameplaySound = document.getElementById('gameplaySound');
+            const correctSound = document.getElementById('correctSound');
+            const wrongSound = document.getElementById('wrongSound');
+            
+            mainSound.volume = 0.3;
+            gameplaySound.volume = 0.2;
+            correctSound.volume = 0.5;
+            wrongSound.volume = 0.5;
+            
+            // Play main sound when page loads
+            mainSound.play().catch(error => console.log("Audio autoplay failed:", error));
+        }
+
+        function playCorrectSound() {
+            const sound = document.getElementById('correctSound');
+            sound.currentTime = 0;
+            sound.play().catch(error => console.log("Audio play failed:", error));
+        }
+
+        function playWrongSound() {
+            const sound = document.getElementById('wrongSound');
+            sound.currentTime = 0;
+            sound.play().catch(error => console.log("Audio play failed:", error));
+        }
+
+        function switchToGameplayMusic() {
+            const mainSound = document.getElementById('mainSound');
+            const gameplaySound = document.getElementById('gameplaySound');
+            
+            mainSound.pause();
+            mainSound.currentTime = 0;
+            gameplaySound.play().catch(error => console.log("Audio play failed:", error));
+        }
+
+        function switchToMainMusic() {
+            const mainSound = document.getElementById('mainSound');
+            const gameplaySound = document.getElementById('gameplaySound');
+            
+            gameplaySound.pause();
+            gameplaySound.currentTime = 0;
+            mainSound.play().catch(error => console.log("Audio play failed:", error));
+        }
+
+        const gameData = {
+            levels: [
+                {
+                    id: 1,
+                    title: "Surat Lamaran - PT. Maju Bersama",
+                    content: `<div class="space-y-4">
+                <div class="text-right">
+                    <p>Jakarta, <span class="mistake-area" data-mistake="1">32 agustus 2024</span></p>
+                </div>
+                <div>
+                    <p><span class="mistake-area" data-mistake="2">kepada</span></p>
+                    <p>Yth. HRD Manager</p>
+                    <p>PT. Maju Bersama</p>
+                    <p>Jakarta</p>
+                </div>
+                <div>
+                    <p><span class="mistake-area" data-mistake="3">dengan hormat</span>,</p>
+                </div>
+                <div class="space-y-3">
+                    <p>Saya yang bertanda tangan di bawah ini:</p>
+                    <p>Nama: Ahmad Budi</p>
+                    <p>Alamat: Jl. Kebon Jeruk No. 15, Jakarta</p>
+                    <p>No. HP: 08123456789</p>
+                </div>
+                <p>Dengan ini saya <span class="mistake-area" data-mistake="4">ingin melamar</span> pekerjaan di perusahaan yang Bapak/Ibu pimpin untuk posisi Admin.</p>
+                <p>Sebagai bahan pertimbangan, saya lampirkan:</p>
+                <p>1. Curriculum Vitae</p>
+                <p>2. <span class="mistake-area" data-mistake="5">foto copy</span> ijazah</p>
+                <p>3. Surat keterangan sehat</p>
+                <p><span class="mistake-area" data-mistake="6">Demikian surat lamaran ini saya buat dengan sebenar-benarnya.</span> <span class="mistake-area" data-mistake="7">mohon</span> Bapak/Ibu dapat mempertimbangkan lamaran saya.</p>
+                <div class="text-right mt-8">
+                    <p>Hormat saya,</p><br>
+                    <p>Ahmad Budi</p>
+                </div>
+            </div>`,
+                    mistakes: {
+                        1: { explanation: "Tanggal '32 Agustus 2024' salah karena bulan Agustus hanya memiliki 31 hari. Seharusnya menggunakan tanggal yang valid.", category: "Format" },
+                        2: { explanation: "Kata 'kepada' seharusnya diawali dengan huruf kapital 'Kepada' karena berada di awal kalimat.", category: "Ejaan" },
+                        3: { explanation: "Frasa 'dengan hormat' seharusnya diawali huruf kapital 'Dengan hormat' karena merupakan salam pembuka formal.", category: "Ejaan" },
+                        4: { explanation: "Penggunaan 'ingin melamar' kurang formal. Seharusnya 'mengajukan lamaran' atau 'melamar'.", category: "Bahasa" },
+                        5: { explanation: "Penulisan 'foto copy' seharusnya 'fotokopi' (satu kata) sesuai KBBI.", category: "Ejaan" },
+                        6: { explanation: "Kalimat terlalu panjang dan tidak efektif. Seharusnya dipecah menjadi dua kalimat.", category: "Struktur" },
+                        7: { explanation: "Kata 'mohon' seharusnya diawali huruf kapital 'Mohon' karena berada di awal kalimat.", category: "Ejaan" }
+                    }
+                },
+                {
+                    id: 2,
+                    title: "Surat Lamaran - CV. Sukses Mandiri",
+                    content: `<div class="space-y-4">
+                <div class="text-right">
+                    <p><span class="mistake-area" data-mistake="1">bandung, 15 januari 2024</span></p>
+                </div>
+                <div>
+                    <p>Hal: <span class="mistake-area" data-mistake="2">Lamaran Pekerjaan</span></p><br>
+                    <p>Kepada Yth.</p>
+                    <p><span class="mistake-area" data-mistake="3">Manager HRD</span></p>
+                    <p>CV. Sukses Mandiri</p>
+                    <p>Di tempat</p>
+                </div>
+                <div>
+                    <p>Dengan hormat,</p>
+                </div>
+                <p>Berdasarkan informasi lowongan kerja yang saya <span class="mistake-area" data-mistake="4">lihat di media sosial</span>, dengan ini saya bermaksud mengajukan lamaran untuk posisi Marketing.</p>
+                <div class="space-y-3">
+                    <p>Data diri saya:</p>
+                    <p>Nama: Siti Nurhaliza</p>
+                    <p>Tempat/Tgl Lahir: Bandung, 12 Mei 1995</p>
+                    <p>Alamat: Jl. Sudirman No. 25, Bandung</p>
+                    <p><span class="mistake-area" data-mistake="5">Hp</span>: 08567890123</p>
+                    <p>Pendidikan: S1 Manajemen</p>
+                </div>
+                <p><span class="mistake-area" data-mistake="6">saya memiliki pengalaman</span> kerja di bidang marketing selama 2 tahun dan siap bekerja dengan tim.</p>
+                <p>Bersama ini saya lampirkan:</p>
+                <p>- CV lengkap</p>
+                <p>- <span class="mistake-area" data-mistake="7">Foto copy</span> ijazah S1</p>
+                <p>- Sertifikat pelatihan marketing</p>
+                <p>Demikian surat lamaran ini. Atas perhatian Bapak/Ibu, saya ucapkan terima kasih.</p>
+                <div class="text-right mt-8">
+                    <p><span class="mistake-area" data-mistake="8">hormat saya</span>,</p><br>
+                    <p>Siti Nurhaliza</p>
+                </div>
+            </div>`,
+                    mistakes: {
+                        1: { explanation: "Penulisan tempat dan tanggal seharusnya 'Bandung, 15 Januari 2024' dengan huruf kapital pada nama bulan.", category: "Format" },
+                        2: { explanation: "Setelah 'Hal:' seharusnya tidak ada spasi sebelum subjek. Penulisan yang benar: 'Hal : Lamaran Pekerjaan'.", category: "Format" },
+                        3: { explanation: "Urutan jabatan seharusnya 'HRD Manager' bukan 'Manager HRD' sesuai struktur bahasa Indonesia yang benar.", category: "Bahasa" },
+                        4: { explanation: "Sumber informasi 'media sosial' terlalu umum dan kurang profesional. Seharusnya menyebutkan sumber yang lebih spesifik.", category: "Konten" },
+                        5: { explanation: "Penulisan 'Hp' seharusnya 'HP' (huruf kapital semua) sebagai singkatan dari 'Handphone'.", category: "Ejaan" },
+                        6: { explanation: "Kalimat seharusnya diawali huruf kapital 'Saya memiliki pengalaman' karena merupakan awal paragraf baru.", category: "Ejaan" },
+                        7: { explanation: "Penulisan 'Foto copy' seharusnya 'Fotokopi' (satu kata dan huruf kapital di awal).", category: "Ejaan" },
+                        8: { explanation: "Salam penutup 'hormat saya' seharusnya 'Hormat saya' dengan huruf kapital di awal.", category: "Ejaan" }
+                    }
+                },
+                {
+                    id: 3,
+                    title: "Surat Lamaran - Bank Nasional Indonesia",
+                    content: `<div class="space-y-4">
+                <div class="text-right">
+                    <p>Surabaya, <span class="mistake-area" data-mistake="1">30 februari 2024</span></p>
+                </div>
+                <div>
+                    <p><span class="mistake-area" data-mistake="2">hal</span>: Lamaran Kerja</p>
+                    <p>Lampiran: <span class="mistake-area" data-mistake="3">5 (lima) lembar</span></p><br>
+                    <p>Kepada <span class="mistake-area" data-mistake="4">Yth</span>.</p>
+                    <p>Pimpinan HRD</p>
+                    <p>Bank Nasional Indonesia</p>
+                    <p><span class="mistake-area" data-mistake="5">di Jakarta</span></p>
+                </div>
+                <div>
+                    <p>Dengan hormat,</p>
+                </div>
+                <p>Sehubungan dengan iklan lowongan kerja yang dimuat di <span class="mistake-area" data-mistake="6">harian kompas</span> tanggal 28 Februari 2024, saya <span class="mistake-area" data-mistake="7">tertarik untuk melamar</span> sebagai Customer Service di bank yang Bapak/Ibu pimpin.</p>
+                <div class="space-y-3">
+                    <p>Adapun data diri saya sebagai berikut:</p>
+                    <p>Nama Lengkap: <span class="mistake-area" data-mistake="8">dr. Maria Santoso</span></p>
+                    <p>Tempat, Tanggal Lahir: Surabaya, 15 Juli 1998</p>
+                    <p>Jenis Kelamin: Perempuan</p>
+                    <p>Pendidikan Terakhir: S1 Ekonomi</p>
+                    <p>Alamat: Jl. Pemuda No. 45, Surabaya</p>
+                    <p>Telepon: 031-8765432</p>
+                </div>
+                <p>Saya memiliki pengalaman kerja sebagai teller selama 1 tahun dan menguasai komputer dengan baik. <span class="mistake-area" data-mistake="9">saya yakin</span> dapat memberikan kontribusi terbaik untuk perusahaan.</p>
+                <p>Sebagai kelengkapan, bersama ini saya lampirkan:</p>
+                <p>1. Daftar Riwayat Hidup</p>
+                <p>2. Fotokopi KTP</p>
+                <p>3. Fotokopi Ijazah S1</p>
+                <p>4. Pas foto 4x6</p>
+                <p>5. Sertifikat kursus komputer</p>
+                <p>Besar harapan saya untuk dapat diterima bekerja di perusahaan yang Bapak/Ibu pimpin. <span class="mistake-area" data-mistake="10">Atas perhatiannya saya ucapkan terima kasih</span>.</p>
+                <div class="text-right mt-8">
+                    <p>Hormat saya,</p><br>
+                    <p>Maria Santoso</p>
+                </div>
+            </div>`,
+                    mistakes: {
+                        1: { explanation: "Tanggal '30 Februari 2024' tidak valid karena bulan Februari hanya memiliki 28/29 hari. Seharusnya menggunakan tanggal yang benar.", category: "Format" },
+                        2: { explanation: "Kata 'hal' seharusnya ditulis dengan huruf kapital 'Hal' karena merupakan kata pembuka formal.", category: "Ejaan" },
+                        3: { explanation: "Penulisan lampiran seharusnya hanya angka '5 lembar' tanpa kata '(lima)' karena sudah jelas.", category: "Format" },
+                        4: { explanation: "Setelah 'Yth' seharusnya tidak ada titik. Yang benar adalah 'Yth' tanpa titik.", category: "Format" },
+                        5: { explanation: "Penulisan alamat 'di Jakarta' seharusnya 'Di Jakarta' dengan huruf kapital karena merupakan nama tempat.", category: "Ejaan" },
+                        6: { explanation: "Nama media 'harian kompas' seharusnya 'Harian Kompas' dengan huruf kapital karena merupakan nama proper.", category: "Ejaan" },
+                        7: { explanation: "Frasa 'tertarik untuk melamar' kurang formal. Seharusnya 'bermaksud melamar' atau 'mengajukan lamaran'.", category: "Bahasa" },
+                        8: { explanation: "Gelar 'dr.' tidak relevan untuk posisi Customer Service dan tidak sesuai dengan pendidikan S1 Ekonomi.", category: "Konten" },
+                        9: { explanation: "Kalimat baru harus diawali huruf kapital 'Saya yakin' bukan 'saya yakin'.", category: "Ejaan" },
+                        10: { explanation: "Kalimat penutup terlalu panjang. Seharusnya dipisah: 'Atas perhatiannya, saya ucapkan terima kasih.'", category: "Struktur" }
+                    }
+                },
+                {
+                    id: 4,
+                    title: "Surat Lamaran - PT. Digital Teknologi",
+                    content: `<div class="space-y-4">
+                <div class="text-right">
+                    <p><span class="mistake-area" data-mistake="1">jakarta, 05 maret 2024</span></p>
+                </div>
+                <div>
+                    <p>Kepada Yth.</p>
+                    <p><span class="mistake-area" data-mistake="2">bapak/ibu</span> Direktur HRD</p>
+                    <p>PT. Digital Teknologi</p>
+                    <p>Jl. Sudirman Kav. 25</p>
+                    <p>Jakarta Selatan</p>
+                </div>
+                <div>
+                    <p>Dengan hormat,</p>
+                </div>
+                <p>Melalui surat ini, saya <span class="mistake-area" data-mistake="3">ingin menyampaikan</span> minat saya untuk bergabung dengan PT. Digital Teknologi pada posisi <span class="mistake-area" data-mistake="4">web developer</span>.</p>
+                <div class="space-y-3">
+                    <p>Identitas diri saya:</p>
+                    <p>Nama: Andi Pratama</p>
+                    <p>Umur: <span class="mistake-area" data-mistake="5">25 tahun</span></p>
+                    <p>Pendidikan: S1 Teknik Informatika</p>
+                    <p>Email: <span class="mistake-area" data-mistake="6">andi.pratama@gmail.com</span></p>
+                    <p>Telepon: 0812-3456-7890</p>
+                    <p>Alamat: Jl. Kebon Sirih No. 10, Jakarta Pusat</p>
+                </div>
+                <p>Saya memiliki pengalaman <span class="mistake-area" data-mistake="7">3 tahun</span> di bidang pengembangan web menggunakan PHP, JavaScript, dan MySQL. <span class="mistake-area" data-mistake="8">Saya juga familiar</span> dengan framework Laravel dan React.</p>
+                <p>Portfolio terbaik saya antara lain:</p>
+                <p>• Sistem e-commerce untuk <span class="mistake-area" data-mistake="9">toko online</span></p>
+                <p>• Aplikasi web untuk manajemen inventori</p>
+                <p>• Website company profile responsive</p>
+                <p>Saya sangat antusias untuk dapat berkontribusi dalam mengembangkan produk digital yang inovatif di perusahaan Bapak/Ibu. <span class="mistake-area" data-mistake="10">Demikian surat lamaran ini, dan atas perhatiannya saya ucapkan terima kasih.</span></p>
+                <div class="text-right mt-8">
+                    <p>Hormat saya,</p><br>
+                    <p>Andi Pratama</p>
+                </div>
+            </div>`,
+                    mistakes: {
+                        1: { explanation: "Penulisan tempat dan tanggal 'jakarta, 05 maret 2024' seharusnya 'Jakarta, 05 Maret 2024' dengan huruf kapital pada nama tempat dan bulan.", category: "Format" },
+                        2: { explanation: "Penulisan 'bapak/ibu' seharusnya 'Bapak/Ibu' dengan huruf kapital sebagai bentuk penghormatan.", category: "Ejaan" },
+                        3: { explanation: "Frasa 'ingin menyampaikan' kurang formal untuk surat lamaran. Seharusnya 'bermaksud menyampaikan' atau 'dengan ini menyampaikan'.", category: "Bahasa" },
+                        4: { explanation: "Posisi 'web developer' seharusnya 'Web Developer' dengan huruf kapital karena merupakan nama jabatan.", category: "Ejaan" },
+                        5: { explanation: "Dalam data diri formal sebaiknya mencantumkan 'Tanggal Lahir' bukan 'Umur' karena lebih spesifik dan tidak berubah.", category: "Format" },
+                        6: { explanation: "Email pribadi seperti Gmail kurang profesional untuk lamaran kerja. Sebaiknya menggunakan email yang lebih formal atau menyebutkan 'tersedia jika dibutuhkan'.", category: "Konten" },
+                        7: { explanation: "Pengalaman '3 tahun' sebaiknya ditulis lebih spesifik seperti 'tiga tahun' atau '3 (tiga) tahun' untuk kejelasan.", category: "Format" },
+                        8: { explanation: "Kalimat dimulai dengan 'Saya juga familiar' kurang formal. Seharusnya 'Saya juga menguasai' atau 'Saya juga berpengalaman dengan'.", category: "Bahasa" },
+                        9: { explanation: "Frasa 'toko online' terlalu umum. Seharusnya lebih spesifik seperti nama perusahaan atau jenis produk yang dijual.", category: "Konten" },
+                        10: { explanation: "Kalimat penutup terlalu panjang dan tidak efektif. Seharusnya dipecah menjadi dua kalimat terpisah.", category: "Struktur" }
+                    }
+                },
+                {
+                    id: 5,
+                    title: "Surat Lamaran - PT. Kreatif Media",
+                    content: `<div class="space-y-4">
+                <div class="text-right">
+                    <p>Yogyakarta, <span class="mistake-area" data-mistake="1">29 februari 2025</span></p>
+                </div>
+                <div>
+                    <p>Hal: <span class="mistake-area" data-mistake="2">lamaran pekerjaan</span></p>
+                    <p>Lampiran: 6 lembar</p><br>
+                    <p>Yth. <span class="mistake-area" data-mistake="3">manager</span> HRD</p>
+                    <p>PT. Kreatif Media</p>
+                    <p>Jl. Malioboro No. 123</p>
+                    <p>Yogyakarta</p>
+                </div>
+                <div>
+                    <p><span class="mistake-area" data-mistake="4">dengan hormat</span>,</p>
+                </div>
+                <p>Berdasarkan informasi yang saya <span class="mistake-area" data-mistake="5">dapet</span> dari teman saya, bahwa perusahaan yang Bapak/Ibu pimpin sedang membutuhkan tenaga kerja untuk posisi <span class="mistake-area" data-mistake="6">graphic designer</span>.</p>
+                <div class="space-y-3">
+                    <p>Berikut adalah data pribadi saya:</p>
+                    <p>Nama: <span class="mistake-area" data-mistake="7">rini kartika sari</span></p>
+                    <p>Tempat/Tanggal Lahir: Yogyakarta, 20 April 1999</p>
+                    <p>Alamat: Jl. Kaliurang KM 5, Yogyakarta</p>
+                    <p>Telepon: <span class="mistake-area" data-mistake="8">08123456789</span></p>
+                    <p>Pendidikan: D3 Desain Grafis</p>
+                </div>
+                <p>Saya memiliki keahlian dalam mengoperasikan software Adobe Photoshop, Illustrator, dan CorelDraw. <span class="mistake-area" data-mistake="9">saya juga</span> pernah magang di percetakan selama 6 bulan.</p>
+                <p>Sebagai bahan pertimbangan, bersama ini saya lampirkan:</p>
+                <ul class="list-disc pl-6">
+                    <li>Curriculum Vitae</li>
+                    <li>Fotokopi KTP</li>
+                    <li>Fotokopi Ijazah D3</li>
+                    <li>Fotokopi Transkrip Nilai</li>
+                    <li>Surat Keterangan Sehat</li>
+                    <li>Portfolio Desain</li>
+                </ul>
+                <p><span class="mistake-area" data-mistake="10">Besar harapan saya agar dapat diterima di perusahaan Bapak/Ibu dan saya akan bekerja dengan sepenuh hati.</span></p>
+                <div class="text-right mt-8">
+                    <p>Hormat saya,</p><br>
+                    <p>Rini Kartika Sari</p>
+                </div>
+            </div>`,
+                    mistakes: {
+                        1: { explanation: "Tanggal '29 Februari 2025' tidak valid karena tahun 2025 bukan tahun kabisat, sehingga Februari hanya memiliki 28 hari.", category: "Format" },
+                        2: { explanation: "Subjek surat 'lamaran pekerjaan' seharusnya 'Lamaran Pekerjaan' dengan huruf kapital di awal kata.", category: "Ejaan" },
+                        3: { explanation: "Kata 'manager' seharusnya 'Manager' dengan huruf kapital karena merupakan jabatan.", category: "Ejaan" },
+                        4: { explanation: "Salam pembuka 'dengan hormat' seharusnya 'Dengan hormat' dengan huruf kapital di awal kalimat.", category: "Ejaan" },
+                        5: { explanation: "Kata 'dapet' adalah bahasa tidak baku. Seharusnya menggunakan 'dapatkan' atau 'peroleh' yang lebih formal.", category: "Bahasa" },
+                        6: { explanation: "Posisi jabatan 'graphic designer' seharusnya 'Graphic Designer' dengan huruf kapital pada setiap kata.", category: "Ejaan" },
+                        7: { explanation: "Nama 'rini kartika sari' seharusnya 'Rini Kartika Sari' dengan huruf kapital pada setiap kata karena merupakan nama proper.", category: "Ejaan" },
+                        8: { explanation: "Format nomor telepon seharusnya menggunakan tanda strip atau spasi untuk kemudahan membaca, misalnya '0812-3456-789'.", category: "Format" },
+                        9: { explanation: "Awal kalimat 'saya juga' seharusnya 'Saya juga' dengan huruf kapital.", category: "Ejaan" },
+                        10: { explanation: "Kalimat terlalu panjang dan kompleks. Seharusnya dipecah menjadi dua kalimat untuk kejelasan.", category: "Struktur" }
+                    }
+                }
+            ]
+        };
+
+        const badges = {
+            firstFind: { name: 'First Find', icon: '<i class="fa-solid fa-bullseye text-sky-300"></i>', description: 'Menemukan kesalahan pertama' },
+            speedster: { name: 'Speed Master', icon: '<i class="fa-solid fa-bolt text-yellow-300"></i>', description: 'Menyelesaikan level dalam 60 detik' },
+            perfectionist: { name: 'Perfectionist', icon: '<i class="fa-solid fa-gem text-violet-300"></i>', description: 'Tidak salah klik sama sekali' },
+            detective: { name: 'Detective', icon: '<i class="fa-solid fa-user-secret text-slate-300"></i>', description: 'Menemukan semua kesalahan' },
+            scholar: { name: 'Scholar', icon: '<i class="fa-solid fa-graduation-cap text-orange-300"></i>', description: 'Menyelesaikan semua level' },
+            efficient: { name: 'Efficient', icon: '<i class="fa-solid fa-star text-amber-300"></i>', description: 'Tidak menggunakan hint' },
+            spellingExpert: { name: "Ahli Ejaan", icon: '<i class="fa-solid fa-spell-check text-green-300"></i>', description: "Menemukan total 15 kesalahan ejaan" },
+            formatMaster: { name: "Master Format", icon: '<i class="fa-solid fa-ruler-combined text-sky-300"></i>', description: "Menemukan total 10 kesalahan format" },
+            streakMaster: { name: "Beruntun", icon: '<i class="fa-solid fa-check-circle text-orange-300"></i>', description: "Menemukan 3 kesalahan berturut-turut" },
+            neverGiveUp: { name: "Pantang Menyerah", icon: '<i class="fa-solid fa-hourglass-end text-red-300"></i>', description: "Menyelesaikan level di detik terakhir" },
+            wrongClickSurvivor: { name: "Survivor", icon: '<i class="fa-solid fa-shield text-red-300"></i>', description: "Tetap bermain meski salah klik 15 kali" },
+            quickLearner: { name: "Quick Learner", icon: '<i class="fa-solid fa-brain text-pink-300"></i>', description: "Menyelesaikan 3 level berturut-turut" },
+            masterDetective: { name: "Master Detective", icon: '<i class="fa-solid fa-search text-purple-300"></i>', description: "Menemukan total 50 kesalahan" },
+            timeWarrior: { name: "Time Warrior", icon: '<i class="fa-solid fa-clock text-cyan-300"></i>', description: "Menyelesaikan semua level dengan sisa waktu >60 detik" }
+        };
+
+        let gameState = {};
+        let currentPlayerData = {};
+        let timerInterval;
+
+        const dataManager = {
+            getAllPlayers: function () {
+                return JSON.parse(localStorage.getItem('spotTheMistake_ALL_PLAYERS') || '{}');
+            },
+            saveAllPlayers: function (players) {
+                localStorage.setItem('spotTheMistake_ALL_PLAYERS', JSON.stringify(players));
+            },
+            updateLeaderboard: function (allPlayers) {
+                const leaderboardData = Object.values(allPlayers)
+                    .sort((a, b) => b.highScore - a.highScore)
+                    .slice(0, 10);
+                const leaderboardEl = document.getElementById('leaderboard');
+                leaderboardEl.innerHTML = '';
+                leaderboardData.forEach((player, index) => {
+                    const playerEl = document.createElement('div');
+                    playerEl.className = 'flex justify-between items-center p-2 rounded bg-white/10';
+                    playerEl.innerHTML = `<span class="text-white">${index + 1}. ${player.username}</span><span class="text-yellow-300 font-bold">${player.highScore}</span>`;
+                    leaderboardEl.appendChild(playerEl);
+                });
+                if (leaderboardData.length === 0) {
+                    leaderboardEl.innerHTML = '<p class="text-indigo-200 text-sm">Belum ada pemain</p>';
+                }
+            }
+        };
+
+        function saveGameSession() {
+            if (gameState.gameStarted && !gameState.gameEnded) {
+                gameState.pauseTime = Date.now();
+                sessionStorage.setItem('spotTheMistake_GAME_SESSION', JSON.stringify(gameState));
+            }
+        }
+        window.addEventListener('beforeunload', saveGameSession);
+
+        document.addEventListener("DOMContentLoaded", function () {
+            initThreeJS();
+            const username = localStorage.getItem("spotMistakeUsername");
+            if (!username) return window.location.href = "login.html";
+
+            const allPlayers = dataManager.getAllPlayers();
+
+            if (!allPlayers[username]) {
+                allPlayers[username] = {
+                    username: username,
+                    highScore: 0,
+                    badges: {},
+                    stats: {
+                        spellingMistakesFound: 0,
+                        formatMistakesFound: 0,
+                        totalMistakesFound: 0,
+                        levelsCompleted: 0
+                    }
+                };
+                dataManager.saveAllPlayers(allPlayers);
+            }
+
+            currentPlayerData = allPlayers[username];
+
+            document.getElementById("playerName").textContent = username;
+            document.getElementById("gameScreen").classList.remove("hidden");
+            dataManager.updateLeaderboard(allPlayers);
+            updateBadgesUI();
+
+            const sessionData = sessionStorage.getItem('spotTheMistake_GAME_SESSION');
+            if (sessionData) {
+                resumeGame(JSON.parse(sessionData));
+            } else {
+                startGame();
+            }
+
+            document.getElementById("hintBtn").addEventListener("click", useHint);
+            document.getElementById("nextLevelBtn").addEventListener("click", nextLevel);
+            document.getElementById("modalClose").addEventListener("click", closeModal);
+            document.getElementById("playAgainBtn").addEventListener("click", restartGame);
+
+            // Audio user gesture unlock for gameplaySound, correctSound, wrongSound
+            const gameplaySound = document.getElementById('gameplaySound');
+            const correctSound = document.getElementById('correctSound');
+            const wrongSound = document.getElementById('wrongSound');
+            if (gameplaySound) gameplaySound.volume = 0.2;
+            if (correctSound) correctSound.volume = 0.5;
+            if (wrongSound) wrongSound.volume = 0.5;
+
+            // Only unlock audio on first user gesture, then remove listeners
+            let audioUnlocked = false;
+            function unlockAllAudio() {
+                if (audioUnlocked) return;
+                audioUnlocked = true;
+                if (gameplaySound) {
+                    gameplaySound.play().catch(() => {});
+                }
+                if (correctSound) {
+                    correctSound.play().catch(() => { });
+                    correctSound.pause();
+                    correctSound.currentTime = 0;
+                }
+                if (wrongSound) {
+                    wrongSound.play().catch(() => { });
+                    wrongSound.pause();
+                    wrongSound.currentTime = 0;
+                }
+                document.removeEventListener('click', unlockAllAudio);
+                document.removeEventListener('keydown', unlockAllAudio);
+            }
+            document.addEventListener('click', unlockAllAudio);
+            document.addEventListener('keydown', unlockAllAudio);
+
+            // Optionally, play gameplaySound immediately (will be blocked until unlock)
+            if (gameplaySound) {
+                gameplaySound.play().catch(() => {});
+            }
+        });
+
+        function startGame() {
+            gameState = {
+                currentPlayerName: localStorage.getItem("spotMistakeUsername"),
+                currentLevel: 0, score: 0, foundMistakes: 0, totalMistakes: 0,
+                timeLeft: 240, hintsUsed: 0, maxHints: 3,
+                gameStarted: true, gameEnded: false, wrongClicks: 0,
+                lastCorrectFindTimestamp: 0, currentStreak: 0,
+                foundMistakesInLevel: {}, levelsCompleted: 0,
+                totalWrongClicks: 0, totalCorrectFinds: 0,
+                levelStartTime: Date.now()
+            };
+            loadLevel(0);
+            startTimer();
+        }
+
+        function resumeGame(sessionData) {
+            gameState = sessionData;
+            const timeElapsed = gameState.pauseTime ? Math.floor((Date.now() - gameState.pauseTime) / 1000) : 0;
+            gameState.timeLeft = Math.max(0, gameState.timeLeft - timeElapsed);
+            gameState.gameStarted = true;
+            gameState.gameEnded = false;
+
+            if (gameState.timeLeft <= 0) {
+                endGame();
+                return;
+            }
+
+            loadLevel(gameState.currentLevel - 1, true);
+            startTimer();
+        }
+
+        function restartGame() {
+            sessionStorage.removeItem('spotTheMistake_GAME_SESSION');
+            document.getElementById("gameOverModal").classList.add("hidden");
+            document.getElementById("timer").classList.remove("text-red-400", "text-yellow-400");
+            document.getElementById("timer").classList.add("text-green-300");
+            startGame();
+        }
+
+        function endGame() {
+            gameState.gameEnded = true;
+            clearInterval(timerInterval);
+            sessionStorage.removeItem('spotTheMistake_GAME_SESSION');
+
+            const allPlayers = dataManager.getAllPlayers();
+            const player = allPlayers[gameState.currentPlayerName];
+
+            if (gameState.score > player.highScore) {
+                player.highScore = gameState.score;
+            }
+
+            player.stats.totalMistakesFound += gameState.totalCorrectFinds;
+            player.stats.levelsCompleted = Math.max(player.stats.levelsCompleted, gameState.levelsCompleted);
+
+            if (player.stats.totalMistakesFound >= 50) unlockBadge('masterDetective');
+
+            dataManager.saveAllPlayers(allPlayers);
+            dataManager.updateLeaderboard(allPlayers);
+
+            const accuracy = gameState.totalCorrectFinds > 0 ?
+                Math.round(((gameState.totalCorrectFinds - gameState.totalWrongClicks) / gameState.totalCorrectFinds) * 100) : 0;
+
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalMistakes').textContent = gameState.totalCorrectFinds;
+            document.getElementById('accuracy').textContent = Math.max(0, accuracy) + '%';
+            document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+
+        function loadLevel(levelIndex, isResume = false) {
+            const level = gameData.levels[levelIndex];
+            if (!level) return endGame();
+
+            if (!isResume) {
+                gameState.currentLevel = levelIndex + 1;
+                gameState.totalMistakes = Object.keys(level.mistakes).length;
+                gameState.foundMistakes = 0;
+                gameState.foundMistakesInLevel = {};
+                gameState.levelStartTime = Date.now();
+                gameState.wrongClicks = 0; 
+
+                document.getElementById('hintBtn').disabled = false;
+                document.getElementById('hintBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+
+            document.getElementById('currentLevel').textContent = gameState.currentLevel;
+            document.getElementById('letterContainer').innerHTML = level.content;
+
+            document.querySelectorAll('.mistake-area').forEach(area => {
+                const mistakeId = area.getAttribute('data-mistake');
+                if (gameState.foundMistakesInLevel[mistakeId]) {
+                    area.classList.add('found-mistake');
+                }
+                area.addEventListener('click', handleMistakeClick);
+            });
+
+            setupWrongClickHandler();
+
+            updateProgressBar();
+            updateGameStatsUI();
+        }
+
+        function handleMistakeClick(event) {
+            event.stopPropagation();
+            const element = event.currentTarget;
+            if (gameState.gameEnded || !gameState.gameStarted) return;
+
+            const mistakeId = element.getAttribute("data-mistake");
+            const level = gameData.levels[gameState.currentLevel - 1];
+            const mistakeData = level.mistakes[mistakeId];
+
+            if (mistakeId && mistakeData && !element.classList.contains("found-mistake")) {
+                const now = Date.now();
+                gameState.currentStreak = (now - gameState.lastCorrectFindTimestamp < 5000) ? gameState.currentStreak + 1 : 1;
+                gameState.lastCorrectFindTimestamp = now;
+
+                element.classList.add("found-mistake");
+                gameState.score += 10;
+                gameState.foundMistakes++;
+                gameState.totalCorrectFinds++;
+                gameState.foundMistakesInLevel[mistakeId] = true;
+
+                showPointIndicator(event.clientX, event.clientY, '+10', 'text-green-500');
+
+                const category = mistakeData.category;
+                if (category === 'Ejaan') {
+                    currentPlayerData.stats.spellingMistakesFound = (currentPlayerData.stats.spellingMistakesFound || 0) + 1;
+                    if (currentPlayerData.stats.spellingMistakesFound >= 15) unlockBadge('spellingExpert');
+                }
+                if (category === 'Format' || category === 'Struktur') {
+                    currentPlayerData.stats.formatMistakesFound = (currentPlayerData.stats.formatMistakesFound || 0) + 1;
+                    if (currentPlayerData.stats.formatMistakesFound >= 10) unlockBadge('formatMaster');
+                }
+
+                if (gameState.totalCorrectFinds === 1 && gameState.currentLevel === 1) unlockBadge("firstFind");
+                if (gameState.currentStreak >= 3) unlockBadge('streakMaster');
+
+                showModal('<i class="fa-solid fa-check-circle text-green-400"></i>', "Benar!", mistakeData.explanation, "success");
+                playCorrectSound(); // <-- Tambahkan ini agar sound benar diputar
+
+                if (gameState.foundMistakes >= gameState.totalMistakes) {
+                    setTimeout(completeLevel, 1000);
+                }
+            } else if (mistakeId && mistakeData && element.classList.contains("found-mistake")) {
+                handleWrongAction(event, "Sudah Ditemukan!", "Anda sudah menemukan kesalahan ini. Cari yang lain!");
+            }
+
+            updateProgressBar();
+            updateGameStatsUI();
+        }
+
+        function setupWrongClickHandler() {
+            const container = document.getElementById('letterContainer');
+            const newContainer = container.cloneNode(true);
+            container.parentNode.replaceChild(newContainer, container);
+
+            newContainer.addEventListener('click', function (event) {
+                if (event.target.closest('.mistake-area')) {
+                    return;
+                }
+
+                if (gameState.gameEnded || !gameState.gameStarted) return;
+
+                handleWrongAction(event, "Salah!", "Itu bukan kesalahan. Coba lagi!");
+            });
+
+            newContainer.querySelectorAll('.mistake-area').forEach(area => {
+                area.addEventListener('click', handleMistakeClick);
+                const mistakeId = area.getAttribute('data-mistake');
+                if (gameState.foundMistakesInLevel[mistakeId]) {
+                    area.classList.add('found-mistake');
+                }
+            });
+        }
+
+        function handleWrongAction(event, title, message) {
+            gameState.score = Math.max(0, gameState.score - 4);
+            gameState.wrongClicks++;
+            gameState.totalWrongClicks++;
+            gameState.currentStreak = 0;
+
+            showPointIndicator(event.clientX, event.clientY, '-4', 'text-red-500');
+
+            const clickedElement = event.target.closest('.mistake-area') || event.target;
+            clickedElement.classList.add('wrong-click');
+            setTimeout(() => {
+                clickedElement.classList.remove('wrong-click');
+            }, 500);
+
+            playWrongSound(); // <-- Tambahkan ini agar sound salah diputar
+
+            if (gameState.totalWrongClicks >= 15) {
+                unlockBadge('wrongClickSurvivor');
+            }
+
+            showModal('<i class="fa-solid fa-circle-exclamation text-red-400"></i>', title, message, "error");
+            updateGameStatsUI();
+        }
+
+        function showPointIndicator(x, y, text, colorClass) {
+            const indicator = document.createElement('div');
+            indicator.className = `fixed pointer-events-none font-bold text-xl z-50 wrong-click-indicator ${colorClass}`;
+            indicator.textContent = text;
+            indicator.style.left = x + 'px';
+            indicator.style.top = y + 'px';
+            document.body.appendChild(indicator);
+
+            setTimeout(() => {
+                if (indicator.parentElement) {
+                    document.body.removeChild(indicator);
+                }
+            }, 1000);
+        }
+
+        function completeLevel() {
+            gameState.levelsCompleted++;
+            const levelDuration = Date.now() - gameState.levelStartTime;
+            const levelTimeInSeconds = Math.floor(levelDuration / 1000);
+
+            if (levelTimeInSeconds < 60) unlockBadge('speedster');
+            if (gameState.wrongClicks === 0) unlockBadge('perfectionist');
+            if (gameState.foundMistakes >= gameState.totalMistakes) unlockBadge('detective');
+            if (gameState.timeLeft < 15) unlockBadge('neverGiveUp');
+            if (gameState.levelsCompleted >= 3) unlockBadge('quickLearner');
+
+            document.getElementById('nextLevelBtn').classList.remove('hidden');
+            gameState.score += 50;
+
+            const allPlayers = dataManager.getAllPlayers();
+            allPlayers[gameState.currentPlayerName] = currentPlayerData;
+            dataManager.saveAllPlayers(allPlayers);
+
+            updateGameStatsUI();
+        }
+
+        function nextLevel() {
+            const nextLevelIndex = gameState.currentLevel;
+            if (nextLevelIndex >= gameData.levels.length) {
+                unlockBadge('scholar');
+                if (gameState.hintsUsed === 0) unlockBadge('efficient');
+                if (gameState.timeLeft > 60) unlockBadge('timeWarrior');
+                endGame();
+            } else {
+                document.getElementById('nextLevelBtn').classList.add('hidden');
+                gameState.hintsUsed = 0;
+                loadLevel(nextLevelIndex);
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (gameState.gameEnded) return clearInterval(timerInterval);
+                gameState.timeLeft--;
+                if (gameState.timeLeft <= 0) {
+                    gameState.timeLeft = 0;
+                    clearInterval(timerInterval);
+                    endGame();
+                }
+                updateGameStatsUI();
+            }, 1000);
+        }
+
+        function updateGameStatsUI() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('foundMistakes').textContent = gameState.foundMistakes;
+            document.getElementById('timer').textContent = gameState.timeLeft;
+            document.getElementById('hintsLeft').textContent = gameState.maxHints - gameState.hintsUsed;
+
+            const timerEl = document.getElementById('timer');
+            timerEl.classList.remove('text-red-400', 'text-yellow-400', 'text-green-300');
+            if (gameState.timeLeft <= 30) timerEl.classList.add('text-red-400');
+            else if (gameState.timeLeft <= 60) timerEl.classList.add('text-yellow-400');
+            else timerEl.classList.add('text-green-300');
+        }
+
+        function updateProgressBar() {
+            const progress = gameState.totalMistakes > 0 ? (gameState.foundMistakes / gameState.totalMistakes) * 100 : 0;
+            document.querySelector('#progressBar > div').style.width = progress + '%';
+        }
+
+        function unlockBadge(badgeKey) {
+            if (!currentPlayerData.badges[badgeKey]) {
+                currentPlayerData.badges[badgeKey] = true;
+                const allPlayers = dataManager.getAllPlayers();
+                allPlayers[gameState.currentPlayerName] = currentPlayerData;
+                dataManager.saveAllPlayers(allPlayers);
+                updateBadgesUI();
+
+                setTimeout(() => {
+                    showModal('<i class="fa-solid fa-award text-yellow-400"></i>', "Lencana Baru!",
+                        `Anda mendapatkan lencana "${badges[badgeKey].name}"!`, "badge");
+                }, 500);
+            }
+        }
+
+        function updateBadgesUI() {
+            const container = document.getElementById("badgesContainer");
+            container.innerHTML = "";
+            Object.keys(badges).forEach(key => {
+                const badgeInfo = badges[key];
+                const isUnlocked = currentPlayerData.badges[key];
+                const badgeEl = document.createElement("div");
+                badgeEl.className = `p-3 rounded-lg text-center transition-all duration-300 ${isUnlocked ? 'bg-amber-500 badge-glow' : 'bg-white/10'}`;
+                badgeEl.innerHTML = `<div class="text-2xl mb-1">${badgeInfo.icon}</div><div class="text-xs ${isUnlocked ? 'text-black font-bold' : 'text-indigo-200'}">${badgeInfo.name}</div>`;
+                badgeEl.title = badgeInfo.description;
+                container.appendChild(badgeEl);
+            });
+        }
+
+        function useHint() {
+            if (gameState.hintsUsed >= gameState.maxHints || gameState.gameEnded) return;
+
+            const mistakeAreas = document.querySelectorAll('.mistake-area:not(.found-mistake)');
+            if (mistakeAreas.length === 0) return;
+
+            gameState.hintsUsed++;
+            updateGameStatsUI();
+
+            const randomMistake = mistakeAreas[Math.floor(Math.random() * mistakeAreas.length)];
+            randomMistake.style.backgroundColor = 'rgba(59, 130, 246, 0.3)';
+            randomMistake.style.animation = 'pulse 2s ease-in-out 3';
+            randomMistake.style.boxShadow = '0 0 10px rgba(59, 130, 246, 0.5)';
+
+            setTimeout(() => {
+                randomMistake.style.backgroundColor = '';
+                randomMistake.style.animation = '';
+                randomMistake.style.boxShadow = '';
+            }, 6000);
+
+            if (gameState.hintsUsed >= gameState.maxHints) {
+                document.getElementById('hintBtn').disabled = true;
+                document.getElementById('hintBtn').classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function showModal(icon, title, text, type = "info") {
+            document.getElementById('modalIcon').innerHTML = icon;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalText').textContent = text;
+            document.getElementById('modal').classList.remove('hidden');
+
+            if (type === "badge") {
+                setTimeout(() => {
+                    closeModal();
+                }, 3000);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        function initThreeJS() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('three-container').appendChild(renderer.domElement);
+
+            const shapes = [];
+            const geometries = [
+                new THREE.BoxGeometry(0.5, 0.5, 0.5),
+                new THREE.SphereGeometry(0.3, 16, 16),
+                new THREE.ConeGeometry(0.3, 0.8, 8),
+                new THREE.CylinderGeometry(0.3, 0.3, 0.8, 8)
+            ];
+            const materials = [
+                new THREE.MeshPhongMaterial({ color: 0x1C6EA4, transparent: true, opacity: 0.6 }),
+                new THREE.MeshPhongMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.6 }),
+                new THREE.MeshPhongMaterial({ color: 0x22c55e, transparent: true, opacity: 0.6 }),
+                new THREE.MeshPhongMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.6 }),
+                new THREE.MeshPhongMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.6 })
+            ];
+
+            for (let i = 0; i < 20; i++) {
+                const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                const mesh = new THREE.Mesh(geometry, material);
+
+                mesh.position.set(
+                    (Math.random() - 0.5) * 25,
+                    (Math.random() - 0.5) * 25,
+                    (Math.random() - 0.5) * 25
+                );
+                mesh.rotation.set(
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI
+                );
+
+                shapes.push(mesh);
+                scene.add(mesh);
+            }
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+
+            const pointLight = new THREE.PointLight(0x00ff88, 0.5, 100);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+
+            camera.position.z = 12;
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                shapes.forEach((shape, index) => {
+                    shape.rotation.x += 0.003 + index * 0.0008;
+                    shape.rotation.y += 0.005 + index * 0.001;
+                    shape.rotation.z += 0.002 + index * 0.0005;
+
+                    shape.position.y += Math.sin(Date.now() * 0.001 + index) * 0.008;
+                    shape.position.x += Math.cos(Date.now() * 0.0015 + index) * 0.005;
+                });
+
+                camera.position.x = Math.sin(Date.now() * 0.0005) * 2;
+                camera.position.y = Math.cos(Date.now() * 0.0003) * 1;
+                camera.lookAt(0, 0, 0);
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            let mouseX = 0, mouseY = 0;
+            window.addEventListener('mousemove', (event) => {
+                mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+
+                shapes.forEach((shape, index) => {
+                    shape.rotation.x += mouseY * 0.0001;
+                    shape.rotation.y += mouseX * 0.0001;
+                });
+            });
+        }
+    </script>
+</body>
+
+</html>

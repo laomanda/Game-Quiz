@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koleksi Lencana - Spot the Mistake</title>
+    <link rel="icon" type="image/x-icon" href="./assets/working.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .gradient-bg {
+            background-color: #468A9A;
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #three-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .badge-glow {
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.7);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen gradient-bg py-8">
+    <div id="three-container"></div>
+    <audio id="mainSound" loop>
+        <source src="./assets/mp3/SoundUtama.mp3" type="audio/mp3">
+    </audio>
+
+    <div class="container mx-auto p-4">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white flex items-center justify-center">
+                <i class="fa-solid fa-trophy mr-3 text-yellow-300"></i>
+                Koleksi Lencana
+            </h1>
+            <p id="welcomeMessage" class="text-indigo-200 mt-2">Ini adalah semua lencana yang telah Anda kumpulkan dan
+                yang masih bisa diraih.</p>
+        </div>
+
+        <div id="badgesGridContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <!-- Lencana akan dimuat oleh JavaScript di sini -->
+        </div>
+
+        <div class="text-center mt-8">
+            <a href="index.html"
+                class="bg-blue-500 hover:bg-emerald-600 text-white font-semibold px-6 py-2 rounded-lg transition-colors duration-300 inline-flex items-center">
+                <i class="fa-solid fa-arrow-left mr-2"></i>
+                Kembali ke Permainan
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const masterBadgesList = {
+            firstFind: { name: "First Find", icon: '<i class="fa-solid fa-bullseye"></i>', description: "Menemukan kesalahan pertama" },
+            speedster: { name: "Speed Master", icon: '<i class="fa-solid fa-bolt"></i>', description: "Menyelesaikan level dalam 60 detik" },
+            perfectionist: { name: "Perfectionist", icon: '<i class="fa-solid fa-gem"></i>', description: "Tidak salah klik sama sekali" },
+            detective: { name: "Detective", icon: '<i class="fa-solid fa-user-secret"></i>', description: "Menemukan semua kesalahan" },
+            scholar: { name: "Scholar", icon: '<i class="fa-solid fa-graduation-cap"></i>', description: "Menyelesaikan semua level" },
+            efficient: { name: "Efficient", icon: '<i class="fa-solid fa-star"></i>', description: "Tidak menggunakan hint" },
+            spellingExpert: { name: "Ahli Ejaan", icon: '<i class="fa-solid fa-spell-check"></i>', description: "Menemukan total 15 kesalahan ejaan" },
+            formatMaster: { name: "Master Format", icon: '<i class="fa-solid fa-ruler-combined"></i>', description: "Menemukan total 10 kesalahan format" },
+            streakMaster: { name: "Beruntun", icon: '<i class="fa-solid fa-check-circle"></i>', description: "Menemukan 3 kesalahan berturut-turut" },
+            neverGiveUp: { name: "Pantang Menyerah", icon: '<i class="fa-solid fa-hourglass-end"></i>', description: "Menyelesaikan level di detik terakhir" },
+            wrongClickSurvivor: { name: "Survivor", icon: '<i class="fa-solid fa-shield"></i>', description: "Tetap bermain meski salah klik 15 kali" },
+            quickLearner: { name: "Quick Learner", icon: '<i class="fa-solid fa-brain"></i>', description: "Menyelesaikan 3 level berturut-turut" },
+            masterDetective: { name: "Master Detective", icon: '<i class="fa-solid fa-search"></i>', description: "Menemukan total 50 kesalahan" },
+            timeWarrior: { name: "Time Warrior", icon: '<i class="fa-solid fa-clock"></i>', description: "Menyelesaikan semua level dengan sisa waktu >60 detik" }
+        };
+
+        function displayBadges() {
+            const container = document.getElementById('badgesGridContainer');
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            const username = localStorage.getItem('spotMistakeUsername');
+
+            if (!username) {
+                welcomeMessage.textContent = 'Silakan login untuk melihat koleksi lencana Anda.';
+                container.innerHTML = `<p class="text-center text-indigo-200 col-span-full">Tidak ada data pengguna yang aktif.</p>`;
+                return;
+            }
+
+            const allPlayers = JSON.parse(localStorage.getItem('spotTheMistake_ALL_PLAYERS') || '{}');
+            const currentUserData = allPlayers[username];
+
+            if (!currentUserData) {
+                console.error("Data pemain tidak ditemukan!");
+                welcomeMessage.textContent = 'Gagal memuat data. Coba login kembali.';
+                return;
+            }
+
+            welcomeMessage.innerHTML = `Ini adalah koleksi lencana milik <span class="font-bold text-white">${username}</span>.`;
+            container.innerHTML = '';
+
+            for (const [key, badgeInfo] of Object.entries(masterBadgesList)) {
+                const isUnlocked = currentUserData.badges[key] === true;
+                const badgeEl = document.createElement('div');
+
+                let htmlContent = '';
+
+                if (isUnlocked) {
+                    badgeEl.className = 'glass-effect rounded-xl p-4 text-center transition-all duration-300 transform hover:scale-105 bg-gradient-to-br from-amber-300 to-amber-500 badge-glow';
+                    htmlContent = `
+                <div class="text-4xl text-white mb-2">${badgeInfo.icon}</div>
+                <h4 class="font-bold text-black">${badgeInfo.name}</h4>
+                <p class="text-xs text-gray-800">${badgeInfo.description}</p>
+            `;
+                } else {
+                    badgeEl.className = 'glass-effect rounded-xl p-4 text-center opacity-60';
+                    htmlContent = `
+                <div class="text-4xl text-gray-500 mb-2"><i class="fa-solid fa-lock"></i></div>
+                <h4 class="font-bold text-white">${badgeInfo.name}</h4>
+                <p class="text-xs text-white">${badgeInfo.description}</p>
+            `;
+                }
+
+                badgeEl.innerHTML = htmlContent;
+                container.appendChild(badgeEl);
+            }
+        }
+
+        function initThreeJS() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('three-container').appendChild(renderer.domElement);
+
+            const shapes = [];
+            const geometries = [
+                new THREE.BoxGeometry(0.5, 0.5, 0.5),
+                new THREE.SphereGeometry(0.3, 16, 16),
+                new THREE.ConeGeometry(0.3, 0.8, 8)
+            ];
+            const materials = [
+                new THREE.MeshPhongMaterial({ color: 0x1C6EA4, transparent: true, opacity: 0.6 }),
+                new THREE.MeshPhongMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.6 }),
+                new THREE.MeshPhongMaterial({ color: 0x22c55e, transparent: true, opacity: 0.6 })
+            ];
+
+            for (let i = 0; i < 15; i++) {
+                const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(
+                    (Math.random() - 0.5) * 20,
+                    (Math.random() - 0.5) * 20,
+                    (Math.random() - 0.5) * 20
+                );
+                mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+                shapes.push(mesh);
+                scene.add(mesh);
+            }
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.7);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            camera.position.z = 10;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                shapes.forEach((shape, index) => {
+                    shape.rotation.x += 0.005 + index * 0.001;
+                    shape.rotation.y += 0.005 + index * 0.001;
+                    shape.position.y += Math.sin(Date.now() * 0.001 + index) * 0.01;
+                });
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initThreeJS();
+            displayBadges();
+
+            // Audio init
+            const mainSound = document.getElementById('mainSound');
+            if (mainSound) {
+                mainSound.volume = 0.3;
+                mainSound.play().catch(() => {
+                    const resumeAudio = () => {
+                        mainSound.play().catch(() => {});
+                        document.removeEventListener('click', resumeAudio);
+                        document.removeEventListener('keydown', resumeAudio);
+                    };
+                    document.addEventListener('click', resumeAudio);
+                    document.addEventListener('keydown', resumeAudio);
+                });
+            }
+        });
+    </script>
+</body>
+<!-- badge.html -->
+</html>
